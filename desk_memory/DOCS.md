@@ -18,6 +18,7 @@ When the AI isn't sure whether to keep something, or who owns it, the note goes 
 Open Desk Memory from the sidebar → **Settings → AI model**.
 
 - **Anthropic (Claude)**: paste an API key from console.anthropic.com, press **Load models**, choose one (e.g. `claude-sonnet-5-5`), press **Test**, then **Save**.
+- **Google Gemini**: create an API key at aistudio.google.com/apikey, paste it in, press **Load models** and choose a Gemini model, then **Test** and **Save**.
 - **OpenAI**: API key, then Load models.
 - **Ollama**: the server address, e.g. `http://192.168.1.50:11434`, then Load models. A 14B instruct model or larger works best. Nothing leaves your network.
 - **OpenAI-compatible** (LM Studio, OpenRouter, Azure OpenAI, vLLM…): the base URL ending in `/v1`, plus a key if the server needs one.

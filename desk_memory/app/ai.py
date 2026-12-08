@@ -1,11 +1,13 @@
-"""Pluggable AI providers: Anthropic (Claude), OpenAI, Ollama, any OpenAI-compatible server."""
+"""Pluggable AI providers: Anthropic (Claude), Google Gemini, OpenAI, Ollama, any OpenAI-compatible server."""
 import json
 import re
+import urllib.parse
 
 from net import HttpError, request
 
 PROVIDERS = {
     "anthropic": {"label": "Anthropic (Claude)", "base": "https://api.anthropic.com", "key": True},
+    "gemini": {"label": "Google Gemini", "base": "https://generativelanguage.googleapis.com/v1beta", "key": True},
     "openai": {"label": "OpenAI", "base": "https://api.openai.com/v1", "key": True},
     "ollama": {"label": "Ollama (local)", "base": "http://homeassistant.local:11434", "key": False},
     "openai_compatible": {"label": "OpenAI-compatible (LM Studio, OpenRouter, Azure, vLLM…)", "base": "", "key": False},
@@ -53,6 +55,26 @@ def chat(cfg, system, user, want_json=True, max_tokens=4000):
                         body={"model": model, "max_tokens": max_tokens, "temperature": temp,
                               "system": system, "messages": [{"role": "user", "content": user}]})
             text = "".join(b.get("text", "") for b in r.get("content", []) if b.get("type") == "text")
+        elif p == "gemini":
+            if not cfg.get("api_key"):
+                raise AiError("Add your Google Gemini API key in Settings (from aistudio.google.com).")
+            name = model if model.startswith("models/") else "models/" + model
+            gen = {"temperature": temp, "maxOutputTokens": max(max_tokens, 8192)}
+            if want_json:
+                gen["responseMimeType"] = "application/json"
+            r = request("POST", f"{_base(cfg)}/{urllib.parse.quote(name, safe='/')}:generateContent",
+                        headers={"x-goog-api-key": cfg["api_key"]},
+                        body={"systemInstruction": {"parts": [{"text": system}]},
+                              "contents": [{"role": "user", "parts": [{"text": user}]}],
+                              "generationConfig": gen}, timeout=300)
+            cands = r.get("candidates") or []
+            if not cands:
+                reason = (r.get("promptFeedback") or {}).get("blockReason") or "no answer"
+                raise AiError(f"Google Gemini returned no answer ({reason}).")
+            parts = (cands[0].get("content") or {}).get("parts") or []
+            text = "".join(pt.get("text", "") for pt in parts if not pt.get("thought"))
+            if not text:
+                raise AiError(f"Google Gemini returned an empty answer ({cands[0].get('finishReason')}).")
         elif p == "ollama":
             body = {"model": model, "stream": False, "options": {"temperature": temp, "num_ctx": int(cfg.get("context", 16384))},
                     "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
@@ -89,6 +111,17 @@ def list_models(cfg):
             r = request("GET", _base(cfg) + "/v1/models?limit=100",
                         headers={"x-api-key": cfg.get("api_key", ""), "anthropic-version": "2023-06-01"})
             return [m["id"] for m in r.get("data", [])]
+        if p == "gemini":
+            out, token = [], ""
+            for _ in range(5):
+                r = request("GET", _base(cfg) + "/models?pageSize=100" + ("&pageToken=" + urllib.parse.quote(token) if token else ""),
+                            headers={"x-goog-api-key": cfg.get("api_key", "")})
+                out += [m["name"].removeprefix("models/") for m in r.get("models", [])
+                        if "generateContent" in (m.get("supportedGenerationMethods") or [])]
+                token = r.get("nextPageToken")
+                if not token:
+                    break
+            return sorted(out)
         if p == "ollama":
             r = request("GET", _base(cfg) + "/api/tags")
             return sorted(m["name"] for m in r.get("models", []))

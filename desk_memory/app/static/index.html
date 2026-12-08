@@ -362,9 +362,9 @@ async function pollMs(){for(let i=0;i<200;i++){await new Promise(r=>setTimeout(r
  renderConnections();if(!si||si.state==="failed")return}}
 
 /* ---------- settings ---------- */
-const PLACE={anthropic:{key:"sk-ant-…",url:"https://api.anthropic.com",model:"claude-sonnet-5-5"},openai:{key:"sk-…",url:"https://api.openai.com/v1",model:""},ollama:{key:"",url:"http://192.168.1.50:11434",model:"qwen2.5:14b-instruct"},openai_compatible:{key:"Optional",url:"http://192.168.1.50:1234/v1",model:""},none:{key:"",url:"",model:""}};
+const PLACE={anthropic:{key:"sk-ant-…",url:"https://api.anthropic.com",model:"claude-sonnet-5-5"},gemini:{key:"From aistudio.google.com/apikey",url:"https://generativelanguage.googleapis.com/v1beta",model:""},openai:{key:"sk-…",url:"https://api.openai.com/v1",model:""},ollama:{key:"",url:"http://192.168.1.50:11434",model:"qwen2.5:14b-instruct"},openai_compatible:{key:"Optional",url:"http://192.168.1.50:1234/v1",model:""},none:{key:"",url:"",model:""}};
 function aiFormState(){const p=$("#aiProvider").value,ph=PLACE[p]||PLACE.none;
- $("#keyWrap").style.display=["anthropic","openai","openai_compatible"].includes(p)?"":"none";
+ $("#keyWrap").style.display=["anthropic","gemini","openai","openai_compatible"].includes(p)?"":"none";
  $("#urlWrap").style.display=p==="none"?"none":"";$("#ctxWrap").style.display=p==="ollama"?"":"none";
  $("#aiModel").disabled=p==="none";$("#aiModel").placeholder=ph.model?"e.g. "+ph.model:"Press Load models, or type a name";
  $("#aiUrl").placeholder=ph.url;const has=S.settings.ai.has_api_key&&S.settings.ai.provider===p;$("#aiKey").placeholder=has?"Saved. Leave blank to keep it":ph.key}
