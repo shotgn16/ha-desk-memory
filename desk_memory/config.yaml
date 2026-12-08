@@ -1,5 +1,5 @@
 name: Desk Memory
-version: "1.1.0"
+version: "1.1.1"
 slug: desk_memory
 description: Remembers what was agreed across Teams, Outlook and Zoho Desk, files it as notes and tells you what needs chasing.
 url: https://github.com/shotgn16/ha-desk-memory

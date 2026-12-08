@@ -480,6 +480,9 @@ def route_api(method, route, body):
 
 
 if __name__ == "__main__":
+    import signal
+    import sys
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # stop promptly when Home Assistant stops the add-on
     apply_addon_options()
     threading.Thread(target=scheduler, daemon=True).start()
     log(f"Web app listening on port {PORT}")

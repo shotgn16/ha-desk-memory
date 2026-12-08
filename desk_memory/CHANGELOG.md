@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- Fixed the add-on restarting with "s6-overlay-suexec: fatal: can only run as pid 1": the image no longer builds on Home Assistant's s6 base image.
+
 ## 1.1.0
 - Added Google Gemini as an AI provider (API key from Google AI Studio; models listed on the Settings page).
 
