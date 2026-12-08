@@ -1,0 +1,21 @@
+configuration:
+  ai_provider:
+    name: AI provider
+    description: "Which AI reads your messages and files notes. You can also change this, and pick a model from a list, on the add-on's Settings page. none = file notes by hand."
+  ai_model:
+    name: AI model
+    description: "e.g. claude-sonnet-5-5 (Anthropic) or qwen2.5:14b-instruct (Ollama). Leave blank to choose on the Settings page."
+  ai_api_key:
+    name: API key
+    description: Needed for Anthropic and OpenAI. Optional for OpenAI-compatible servers.
+  ai_base_url:
+    name: AI server address
+    description: "Ollama: http://192.168.1.50:11434. OpenAI-compatible: the URL ending in /v1. Leave blank for Anthropic and OpenAI."
+  scan_interval_minutes:
+    name: Scan every (minutes)
+    description: How often to check Teams, Outlook and Zoho Desk for new messages. 0 = only when you press Catch me up.
+  access_password:
+    name: Direct-access password
+    description: Only applies if you open port 8099 directly. Access through the Home Assistant sidebar or app never asks for it.
+network:
+  8099/tcp: Direct web access

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desk Memory</title>
+<style>
+/* Desk Memory — black/white plus one mint field. System fonts so it works offline inside Home Assistant. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0c);--ink:light-dark(#0c0c0c,#f4f4f4);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e3e3e3,#2a2a2a);--card:light-dark(#fff,#151515);--mint:#b8f5d0;--warn:light-dark(#b42318,#ff8a80);--ok:#1f9d5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ink);background:var(--bg);cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--ink);color:var(--bg)}button.ghost{border-color:var(--line)}button.sm{min-height:36px;padding:0 12px;font-size:14px}
+:focus-visible{outline:3px solid #2bbf72;outline-offset:2px}
+input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-height:44px;width:100%}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:12px max(4vw,16px)}
+.top h1{font-size:22px}.top .st{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);border-bottom:1px solid var(--line)}
+.tray{background:var(--mint);color:#0c0c0c;padding:clamp(22px,3vw,40px) max(4vw,16px);display:flex;flex-direction:column;gap:12px}
+.tray .n{font:700 clamp(64px,9vw,108px)/.9 system-ui,sans-serif;letter-spacing:-.04em}
+.tray h2{font-size:clamp(24px,3vw,34px)}.tray ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.tray li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(0,0,0,.18);padding-top:6px}
+.cap{padding:clamp(22px,3vw,40px) max(4vw,16px);display:flex;flex-direction:column;gap:12px}
+.cap h2{font-size:24px}.cap textarea{min-height:110px;resize:vertical}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 max(4vw,16px);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs a{flex:none;padding:14px 12px 12px;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
+main{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.vh{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:18px}.vh h2{font-size:30px}.vh p{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px;display:flex;flex-direction:column;gap:8px}
+.card.rev{border-color:var(--ink);box-shadow:inset 6px 0 0 var(--mint)}
+.card h3{font-size:18px}.card p{margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;color:inherit;text-decoration:none}
+.chip.cat{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.stale{color:var(--warn);border-color:currentColor}
+.q{background:var(--mint);color:#0c0c0c;border-radius:10px;padding:8px 10px;font-size:14px}
+.meta{font-size:13px;color:var(--mute)}.meta a{color:inherit}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.sec{margin:26px 0 12px;font-size:20px}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:22px;color:var(--mute)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.filters input{max-width:320px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+.col{border-top:3px solid var(--ink);padding-top:10px;display:grid;gap:10px}
+.col h3{font-size:18px;display:flex;justify-content:space-between}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;background:var(--card);margin-bottom:16px}
+.panel h3{font-size:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.two{grid-template-columns:1fr}}
+.code{font:700 30px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;background:var(--mint);color:#0c0c0c;padding:12px 16px;border-radius:10px;display:inline-block}
+.ok{color:var(--ok);font-weight:600}.err{color:var(--warn)}
+ol.steps{margin:0;padding-left:20px;display:grid;gap:4px}
+.badge{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid currentColor}
+.ex{font-size:13px;color:var(--mute);margin:-8px 0 14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}}
+
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.ov.on{display:flex}.dlg{background:var(--bg);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px;display:grid;gap:10px}
+.dlg textarea{min-height:90px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:30;max-width:90vw}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Desk Memory</h1>
+  <span class="small mute" id="scanState"></span>
+  <div class="st"><button class="pri" id="catchUp">Catch me up</button></div>
+</header>
+
+<section class="hero">
+  <div class="tray" aria-live="polite">
+    <div class="n" id="needN">0</div>
+    <h2 id="needH">things need you</h2>
+    <ul id="needList"></ul>
+  </div>
+  <div class="cap">
+    <h2>Capture something</h2>
+    <p class="mute small" style="margin:0" id="capHelp">Paste a Teams message, an email or a quick thought. The AI files it under a category, links any ticket numbers and asks you if it's unsure.</p>
+    <textarea id="capText" placeholder="e.g. Tom: from now on all new Jira tasks need the format [CUSTOMER] – short summary – ticket #"></textarea>
+    <div class="row"><button class="pri" id="capGo">File it</button><button class="ghost" id="capManual">Add without AI</button><span class="small mute" id="capMsg"></span></div>
+  </div>
+</section>
+
+<nav class="tabs" id="tabs">
+  <a href="#needs">Needs you</a><a href="#notes">All notes</a><a href="#opps">Opportunities</a><a href="#who">Who's doing what</a><a href="#connections">Connections</a><a href="#settings">Settings</a>
+</nav>
+
+<main><div class="wrap">
+  <section class="view" id="v-needs"></section>
+  <section class="view" id="v-notes">
+    <div class="vh"><h2>All notes</h2></div>
+    <div class="filters" id="filt"></div>
+    <div class="grid" id="noteGrid"></div>
+  </section>
+  <section class="view" id="v-opps"></section>
+  <section class="view" id="v-who"></section>
+
+  <section class="view" id="v-connections">
+    <div class="vh"><h2>Connections</h2><p class="mute">Desk Memory only reads from these. It never sends, replies or changes anything in them.</p></div>
+    <div class="panel" id="msPanel"></div>
+    <div class="panel" id="zohoPanel"></div>
+    <div class="panel">
+      <h3>Zoho Desk tickets seen</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Ticket</th><th>Subject</th><th>Status</th><th>Assignee</th><th>Last activity</th></tr></thead><tbody id="tixBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-settings">
+    <div class="vh"><h2>Settings</h2></div>
+    <form class="panel" id="aiForm">
+      <h3>AI model</h3>
+      <p class="small mute" style="margin:0">Used to read your messages and file notes. With Ollama or another local server, nothing leaves your network.</p>
+      <div class="two">
+        <div><label for="aiProvider">Provider</label><select id="aiProvider"></select></div>
+        <div><label for="aiModel">Model</label><input id="aiModel" list="aiModels" placeholder="Pick or type a model name"><datalist id="aiModels"></datalist></div>
+      </div>
+      <div class="two">
+        <div id="keyWrap"><label for="aiKey">API key</label><input id="aiKey" type="password" autocomplete="off" placeholder=""></div>
+        <div id="urlWrap"><label for="aiUrl">Server address (base URL)</label><input id="aiUrl" placeholder=""></div>
+      </div>
+      <div class="two">
+        <div><label for="aiTemp">Creativity (temperature)</label><input id="aiTemp" type="number" min="0" max="1" step="0.1"></div>
+        <div id="ctxWrap"><label for="aiCtx">Context size (Ollama, tokens)</label><input id="aiCtx" type="number" min="2048" max="262144" step="1024"></div>
+      </div>
+      <div class="row"><button class="pri" type="submit">Save AI settings</button><button class="ghost" type="button" id="aiModelsBtn">Load models</button><button class="ghost" type="button" id="aiTestBtn">Test</button><span class="small" id="aiMsg"></span></div>
+    </form>
+    <form class="panel" id="genForm">
+      <h3>General</h3>
+      <div class="two">
+        <div><label for="myName">Your name (so the AI knows who "me" is)</label><input id="myName" placeholder="Taken from your Microsoft account if blank"></div>
+        <div><label for="scanIv">Scan automatically every (minutes, 0 = only when you press Catch me up)</label><input id="scanIv" type="number" min="0" max="1440"></div>
+      </div>
+      <div class="two">
+        <div><label for="staleDays">Flag work as going stale after (days without activity)</label><input id="staleDays" type="number" min="1" max="120"></div>
+        <div><label for="firstDays">On first scan, look back (days)</label><input id="firstDays" type="number" min="1" max="90"></div>
+      </div>
+      <div class="row"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="notify" style="width:20px;min-height:20px"> Send a Home Assistant notification when notes need checking</label></div>
+      <div class="row"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="useTeams" style="width:20px;min-height:20px"> Read Teams chats</label><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="useMail" style="width:20px;min-height:20px"> Read Outlook email</label><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="useComments" style="width:20px;min-height:20px"> Read Zoho ticket comments</label></div>
+      <div class="row"><button class="pri" type="submit">Save</button><span class="small" id="genMsg"></span></div>
+    </form>
+  </section>
+</div></main>
+
+<div class="ov" id="ov"><form class="dlg" id="dlg">
+  <h2 id="dlgH" style="font-size:24px">Note</h2>
+  <div><label for="fTitle">Title</label><input id="fTitle" required></div>
+  <div class="two">
+    <div><label for="fCat">Category</label><select id="fCat"></select></div>
+    <div><label for="fStatus">Status</label><select id="fStatus"><option value="open">Open</option><option value="waiting">Waiting on someone</option><option value="done">Done</option></select></div>
+  </div>
+  <div class="two">
+    <div><label for="fOwner">Who's doing it</label><input id="fOwner" placeholder="Me, or a name"></div>
+    <div><label for="fFrom">From / raised by</label><input id="fFrom"></div>
+  </div>
+  <div><label for="fTix">Linked Zoho tickets (comma separated)</label><input id="fTix" placeholder="#4821, #4830"></div>
+  <div><label for="fDetail">Detail</label><textarea id="fDetail"></textarea></div>
+  <div class="row"><button class="pri" type="submit">Save</button><button class="ghost" type="button" id="dlgX">Cancel</button></div>
+</form></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const CATS={rule:"Process rule",opportunity:"Opportunity",task:"Task / handover",followup:"Ticket follow-up",fyi:"FYI"};
+const SRC={teams:"Teams",mail:"Outlook",zoho:"Zoho Desk"};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>typeof u==="string"&&u.startsWith("https://")?u:"";
+const DAY=864e5;
+const toMs=t=>typeof t==="number"?t:(t?new Date(t).getTime():0);
+const ago=t=>{if(!t)return"never";const d=(Date.now()-toMs(t))/DAY;if(isNaN(d))return"unknown";if(d<1/24)return"just now";if(d<1)return Math.round(d*24)+"h ago";if(d<60)return Math.round(d)+" days ago";return Math.round(d/30)+" months ago"};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",4500)};
+async function api(path,body,method){const r=await fetch("api/"+path,{method:method||(body?"POST":"GET"),headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+ let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||("Request failed ("+r.status+")"));return j}
+
+const S={notes:[],tickets:[],settings:null,providers:{},microsoft:{},zoho:{},scan:{},filter:"all",q:"",prevVisit:null};
+const EXAMPLES=[
+ {id:"ex1",category:"rule",title:"New Jira tasks use the agreed format",detail:"[CUSTOMER] – short summary – Zoho ticket #. Applies to every new Jira task from now on.",from:"Tom (Teams)",owner:"",status:"open",tickets:[],needsReview:true,question:"Tom also mentioned labels. Should every Jira task carry the 'support' label too?",createdAt:Date.now()-3*DAY,lastTouched:Date.now()-3*DAY},
+ {id:"ex2",category:"opportunity",title:"Acme Print: 40-device OptimiDoc rollout",detail:"Sarah (sales) asked for help scoping the pilot. The customer's scanning issue is in the linked ticket.",from:"Sarah (Teams)",owner:"Me",status:"waiting",tickets:["#4821"],createdAt:Date.now()-62*DAY,lastTouched:Date.now()-41*DAY},
+ {id:"ex3",category:"task",title:"Finish LDAP sync fix for Northwind",detail:"Started before my appointment. Dan is checking the server logs; I'm waiting on him.",from:"Me",owner:"Dan",status:"waiting",tickets:["#4830"],createdAt:Date.now()-DAY/3,lastTouched:Date.now()-DAY/3}];
+
+async function load(){try{const s=await api("state");Object.assign(S,s);render();renderConnections();if(!load.formsDone){fillForms();load.formsDone=true}watchScan()}catch(e){toast(e.message)}}
+
+/* ---------- notes ---------- */
+async function saveNote(n){if(String(n.id).startsWith("ex"))n.id="";const r=await api("notes",{note:n});const i=S.notes.findIndex(x=>x.id===r.note.id);if(i>=0)S.notes[i]=r.note;else S.notes.push(r.note);render()}
+async function delNote(id){await api("notes/"+encodeURIComponent(id),null,"DELETE");S.notes=S.notes.filter(n=>n.id!==id);render()}
+const aiOn=()=>S.settings&&S.settings.ai.provider!=="none";
+
+$("#capGo").onclick=async()=>{const t=$("#capText").value.trim();if(!t)return $("#capText").focus();
+ if(!aiOn()){toast("Set up an AI model in Settings first, or use Add without AI.");location.hash="settings";return}
+ const b=$("#capGo");b.disabled=true;$("#capMsg").textContent="Reading it…";
+ try{const r=await api("capture",{text:t});b.disabled=false;
+  if(!r.notes.length){$("#capMsg").textContent="The AI found nothing to keep, so it's opened as a note for you.";openEdit(blank(t),true);return}
+  S.notes=S.notes.filter(n=>!r.notes.some(x=>x.id===n.id)).concat(r.notes);render();$("#capText").value="";
+  $("#capMsg").textContent="Filed "+r.notes.length+" note"+(r.notes.length>1?"s":"")+(r.notes.some(n=>n.needsReview)?". There's a question for you in Needs you.":".")}
+ catch(e){b.disabled=false;$("#capMsg").textContent=e.message}};
+const blank=t=>({id:"",category:"fyi",title:t.slice(0,60),detail:t,from:"Me",owner:"",status:"open",tickets:[],createdAt:Date.now(),lastTouched:Date.now(),source:"Captured by me"});
+$("#capManual").onclick=()=>openEdit(blank($("#capText").value.trim()),true);
+
+/* ---------- scanning ---------- */
+$("#catchUp").onclick=async()=>{try{const r=await api("scan",{});if(!r.started)toast(r.message||"A scan is already running.");S.scan.running=true;S.catchupStarted=Date.now();renderScan();watchScan(true)}catch(e){toast(e.message)}};
+let polling=false;
+async function watchScan(force){if(polling||(!force&&!S.scan.running))return;polling=true;
+ while(true){await new Promise(r=>setTimeout(r,2000));let st;try{st=await api("status")}catch(e){break}
+  S.scan.sources=st.sources;S.scan.running=st.running;S.microsoft=st.microsoft;S.zoho=st.zoho;renderScan();renderConnections();
+  if(!st.running)break}
+ polling=false;const was=S.catchupStarted;await load();
+ if(was){S.catchupStarted=null;const srcs=S.scan.sources||{};const n=Object.values(srcs).reduce((a,s)=>a+(s.new||0),0);const errs=Object.entries(srcs).filter(([k,s])=>s.state==="error");
+  toast(errs.length?SRC[errs[0][0]]+": "+errs[0][1].message:(n?n+" new note"+(n>1?"s":"")+" filed.":"Scan finished, nothing new to file."));location.hash="needs"}}
+function renderScan(){const s=S.scan||{};const el=$("#scanState");
+ if(s.running){const cur=Object.entries(s.sources||{}).find(([k,v])=>v.state==="running");el.textContent="Scanning"+(cur?" "+SRC[cur[0]]:"")+"…";$("#catchUp").disabled=true;$("#catchUp").textContent="Scanning…"}
+ else{$("#catchUp").disabled=false;$("#catchUp").textContent="Catch me up";const last=Math.max(0,...Object.values(s.last||{}));el.textContent=last?"Last scan "+ago(last):"Not scanned yet"}}
+
+/* ---------- edit dialog ---------- */
+$("#fCat").innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+let editing=null;
+function openEdit(n,isNew){editing={...n};$("#dlgH").textContent=isNew?"New note":"Edit note";
+ $("#fTitle").value=n.title||"";$("#fCat").value=n.category;$("#fStatus").value=n.status||"open";$("#fOwner").value=n.owner||"";$("#fFrom").value=n.from||"";$("#fTix").value=(n.tickets||[]).join(", ");$("#fDetail").value=n.detail||"";
+ $("#ov").classList.add("on");$("#fTitle").focus()}
+const closeDlg=()=>$("#ov").classList.remove("on");
+$("#dlgX").onclick=closeDlg;$("#ov").addEventListener("click",e=>{if(e.target.id==="ov")closeDlg()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDlg()});
+$("#dlg").onsubmit=async e=>{e.preventDefault();const n=editing;
+ Object.assign(n,{title:$("#fTitle").value.trim(),category:$("#fCat").value,status:$("#fStatus").value,owner:$("#fOwner").value.trim(),from:$("#fFrom").value.trim(),detail:$("#fDetail").value.trim(),
+  tickets:$("#fTix").value.split(/[,\s]+/).filter(Boolean).map(t=>"#"+t.replace(/^#/,"")),lastTouched:Date.now(),needsReview:false});
+ closeDlg();try{await saveNote(n);$("#capMsg").textContent="";if(!n.detail||n.detail===$("#capText").value.trim())$("#capText").value=""}catch(err){toast(err.message)}};
+
+/* ---------- rendering ---------- */
+const list=()=>S.notes.length?S.notes:EXAMPLES;
+const isEx=()=>!S.notes.length;
+const tixFor=num=>S.tickets.find(t=>t.number===num);
+function lastActivity(n){let t=toMs(n.lastTouched||n.createdAt);for(const k of n.tickets||[]){const x=tixFor(k);if(x&&x.lastActivity){const v=toMs(x.lastActivity);if(v>t)t=v}}return t}
+const staleDays=()=>S.settings?S.settings.stale_days:14;
+const isStale=n=>n.status!=="done"&&["opportunity","followup","task"].includes(n.category)&&Date.now()-lastActivity(n)>staleDays()*DAY;
+const isMine=n=>/^(me|myself|i|you)$/i.test(n.owner||"")||(S.me&&n.owner&&n.owner.toLowerCase()===String(S.me).toLowerCase());
+function card(n){const st=isStale(n);
+ const tix=(n.tickets||[]).map(k=>{const t=tixFor(k);const lbl=k+(t?" · "+t.status+" · "+ago(t.lastActivity):"");return t&&safeUrl(t.url)?`<a class="chip" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(lbl)}</a>`:`<span class="chip">${esc(lbl)}</span>`}).join("");
+ const link=safeUrl(n.link);
+ return `<article class="card${n.needsReview?" rev":""}" data-id="${esc(n.id)}">
+ <div class="chips"><span class="chip cat">${esc(CATS[n.category]||"FYI")}</span>${n.status!=="open"?`<span class="chip">${n.status==="done"?"Done":"Waiting"}</span>`:""}${st?`<span class="chip stale">Going stale</span>`:""}${n.owner?`<span class="chip">${esc(isMine(n)?"You":n.owner)}</span>`:""}</div>
+ <h3>${esc(n.title)}</h3>${n.detail?`<p style="white-space:pre-line">${esc(n.detail)}</p>`:""}
+ ${n.needsReview&&n.question?`<div class="q">${esc(n.question)}</div>`:""}
+ ${tix?`<div class="chips">${tix}</div>`:""}
+ <div class="meta">${esc(n.from||"")}${link?` · <a href="${esc(link)}" target="_blank" rel="noopener">open original</a>`:""} · last activity ${esc(ago(lastActivity(n)))}</div>
+ <div class="acts">${n.needsReview?`<button class="sm pri" data-a="keep">Keep</button><button class="sm" data-a="edit">Fix it</button><button class="sm ghost" data-a="del">Bin it</button>`:
+ `<button class="sm" data-a="touch">Dealt with today</button>${n.status!=="done"?`<button class="sm ghost" data-a="done">Done</button>`:""}<button class="sm ghost" data-a="edit">Edit</button><button class="sm ghost" data-a="del">Delete</button>`}</div></article>`}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const id=b.closest("[data-id]").dataset.id;
+ const n=list().find(x=>x.id===id);if(!n)return;
+ if(String(id).startsWith("ex")){if(b.dataset.a==="edit")return openEdit({...n,id:""},true);toast("That's an example. Add a real note and the examples disappear.");return}
+ const a=b.dataset.a;
+ try{
+ if(a==="keep")await saveNote({...n,needsReview:false});
+ if(a==="edit")openEdit(n);
+ if(a==="del"){if(b.dataset.c){await delNote(id)}else{b.dataset.c=1;b.textContent="Sure?";setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent=n.needsReview?"Bin it":"Delete"}},3000)}}
+ if(a==="touch")await saveNote({...n,lastTouched:Date.now()});
+ if(a==="done")await saveNote({...n,status:"done",lastTouched:Date.now()});
+ }catch(err){toast(err.message)}});
+const grid=(arr,msg)=>arr.length?`<div class="grid">${arr.map(card).join("")}</div>`:`<div class="empty">${esc(msg)}</div>`;
+const exLine=()=>isEx()?`<p class="ex">These are examples. They go away when your first real note arrives.</p>`:"";
+const tixRow=t=>`<tr><td>${safeUrl(t.url)?`<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.number)}</a>`:esc(t.number)}</td><td>${esc(t.subject)}</td><td>${esc(t.status)}</td><td>${esc(t.assignee)}</td><td style="white-space:nowrap">${esc(ago(t.lastActivity))}</td></tr>`;
+
+function render(){
+ const L=list(),rev=L.filter(n=>n.needsReview),stale=L.filter(n=>!n.needsReview&&isStale(n)),mine=L.filter(n=>isMine(n)&&n.status!=="done"&&!n.needsReview&&!isStale(n));
+ const total=rev.length+stale.length+mine.length;
+ $("#needN").textContent=total;$("#needH").textContent=total===1?"thing needs you":"things need you";
+ $("#needList").innerHTML=[["The AI wants to check with you",rev.length],["Going stale, chase or close",stale.length],["Your open tasks",mine.length],["Process rules on file",L.filter(n=>n.category==="rule"&&!n.needsReview).length]].map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join("")+(isEx()?`<li><span>Example figures</span><b></b></li>`:"");
+ const prev=S.prevVisit,since=prev?S.notes.filter(n=>toMs(n.createdAt)>prev):[],upd=prev?S.tickets.filter(t=>toMs(t.lastActivity)>prev):[];
+ const noConn=!S.microsoft.connected&&!S.zoho.connected;
+ $("#v-needs").innerHTML=`<div class="vh"><h2>Needs you</h2><p class="mute">${prev?`Since you were last here (${esc(ago(prev))}): ${since.length} new note${since.length===1?"":"s"}, ${upd.length} ticket${upd.length===1?"":"s"} updated.`:""}</p></div>
+ ${noConn?`<div class="empty" style="margin-bottom:16px">Nothing is connected yet. <a href="#connections">Connect Microsoft 365 and Zoho Desk</a>${aiOn()?"":" and <a href=\"#settings\">choose an AI model</a>"} so Desk Memory can read your Teams chats, email and tickets.</div>`:""}
+ ${exLine()}
+ <h3 class="sec">Check with me</h3>${grid(rev,"Nothing to confirm. The AI asks here when it isn't sure what to keep.")}
+ <h3 class="sec">Going stale (no activity in ${staleDays()} days)</h3>${grid(stale,"Nothing has gone quiet.")}
+ <h3 class="sec">Your open tasks</h3>${grid(mine,"No open tasks assigned to you.")}
+ ${upd.length?`<h3 class="sec">Tickets updated while you were away</h3><div class="scroll"><table class="stack"><thead><tr><th>Ticket</th><th>Subject</th><th>Status</th><th>Assignee</th><th>Last activity</th></tr></thead><tbody>${upd.map(tixRow).join("")}</tbody></table></div>`:""}`;
+ const f=S.filter,q=S.q.toLowerCase();
+ const cnt=k=>k==="all"?L.filter(n=>n.status!=="done").length:k==="done"?L.filter(n=>n.status==="done").length:L.filter(n=>n.category===k&&n.status!=="done").length;
+ if(!$("#search"))$("#filt").innerHTML=`<input id="search" type="search" placeholder="Search notes, people, tickets" aria-label="Search notes"><span id="fbtns" class="filters" style="margin:0"></span>`;
+ $("#fbtns").innerHTML=[["all","All"],...Object.entries(CATS),["done","Done"]].map(([k,v])=>`<button class="sm" data-f="${k}" aria-pressed="${f===k}">${v} <span class="mute">${cnt(k)}</span></button>`).join("");
+ const shown=L.filter(n=>(f==="all"?n.status!=="done":f==="done"?n.status==="done":n.category===f&&n.status!=="done")&&(!q||JSON.stringify([n.title,n.detail,n.from,n.owner,n.tickets]).toLowerCase().includes(q))).sort((a,b)=>lastActivity(b)-lastActivity(a));
+ $("#noteGrid").innerHTML=shown.length?shown.map(card).join(""):`<div class="empty">No notes match.</div>`;
+ const opps=L.filter(n=>n.category==="opportunity").sort((a,b)=>lastActivity(a)-lastActivity(b));
+ $("#v-opps").innerHTML=`<div class="vh"><h2>Opportunities</h2><p class="mute">Oldest activity first, counting activity on linked Zoho tickets. Edit a note to link tickets.</p></div>${exLine()}${grid(opps,"No opportunities yet. When a sales rep messages you about a new deal, it appears here.")}`;
+ const work=L.filter(n=>["task","followup","opportunity"].includes(n.category)&&n.status!=="done");const by={};
+ for(const n of work){const k=isMine(n)?"You":(n.owner||"Nobody yet");(by[k]=by[k]||[]).push(n)}
+ const keys=Object.keys(by).sort((a,b)=>a==="You"?-1:b==="You"?1:a==="Nobody yet"?1:b==="Nobody yet"?-1:a.localeCompare(b));
+ const tByA={};for(const t of S.tickets)if(t.assignee&&!/closed/i.test(t.status))(tByA[t.assignee]=tByA[t.assignee]||[]).push(t);
+ $("#v-who").innerHTML=`<div class="vh"><h2>Who's doing what</h2><p class="mute">Open tasks, follow-ups and opportunities by owner. Edit a note to change its owner.</p></div>${exLine()}`+
+ (keys.length?`<div class="cols">${keys.map(k=>`<div class="col"><h3><span>${esc(k)}</span><span class="mute">${by[k].length}</span></h3>${by[k].map(card).join("")}</div>`).join("")}</div>`:`<div class="empty">Nothing in progress.</div>`)+
+ (Object.keys(tByA).length?`<h3 class="sec">Open Zoho tickets by assignee</h3><div class="cols">${Object.entries(tByA).map(([a,ts])=>`<div class="col"><h3><span>${esc(a)}</span><span class="mute">${ts.length}</span></h3><div class="small">${ts.sort((x,y)=>toMs(y.lastActivity)-toMs(x.lastActivity)).slice(0,15).map(t=>`<div>${esc(t.number)} ${esc(t.subject)} <span class="mute">· ${esc(ago(t.lastActivity))}</span></div>`).join("")}</div></div>`).join("")}</div>`:"");
+ $("#tixBody").innerHTML=S.tickets.length?S.tickets.slice().sort((a,b)=>toMs(b.lastActivity)-toMs(a.lastActivity)).slice(0,200).map(tixRow).join(""):`<tr><td colspan="5" class="mute">No tickets yet.</td></tr>`;
+ document.querySelectorAll(".stack").forEach(tb=>{const hs=[...tb.querySelectorAll("th")].map(h=>h.textContent);tb.querySelectorAll("tbody tr").forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=hs[i]||""))});
+ $("#capHelp").textContent=aiOn()?"Paste a Teams message, an email or a quick thought. The AI files it under a category, links any ticket numbers and asks you if it's unsure.":"Choose an AI model in Settings so pasted messages are filed for you. Until then, use Add without AI.";
+ renderScan();route()}
+$("#filt").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){S.filter=b.dataset.f;render()}});
+$("#filt").addEventListener("input",e=>{if(e.target.id==="search"){S.q=e.target.value;render()}});
+
+/* ---------- connections ---------- */
+function srcLine(k){const s=(S.scan.sources||{})[k]||{};
+ if(s.state==="running")return`<span class="small">Scanning now…</span>`;
+ if(s.state==="queued")return`<span class="small mute">Waiting to scan…</span>`;
+ if(s.state==="error")return`<span class="small err">${esc(s.message)}</span>`;
+ if(s.state==="ok")return`<span class="small">${esc(SRC[k])}: scanned ${esc(ago(s.at))}, ${s.found||0} item${s.found===1?"":"s"}${k==="zoho"?" (tickets)":""}, ${s.new||0} new note${s.new===1?"":"s"}${s.message?" · "+esc(s.message):""}</span>`;
+ const last=(S.scan.last||{})[k];return`<span class="small mute">${esc(SRC[k])}: last scan ${esc(ago(last))}</span>`}
+function renderConnections(){
+ const m=S.microsoft||{},z=S.zoho||{},si=m.signing_in;
+ const msActive=document.activeElement&&$("#msPanel").contains(document.activeElement);
+ if(!msActive)$("#msPanel").innerHTML=`<div class="row" style="justify-content:space-between"><h3>Microsoft 365: Teams and Outlook</h3>${m.connected?`<span class="badge ok">Connected</span>`:`<span class="badge mute">Not connected</span>`}</div>
+ ${m.connected?`<p style="margin:0">Signed in as <b>${esc((m.account||{}).name||"")}</b> ${esc((m.account||{}).email||"")}. Reads your Teams chats, Inbox and Sent Items.</p><div class="row">${srcLine("teams")}</div><div class="row">${srcLine("mail")}</div>
+  <div class="row"><button class="sm pri" data-scan="teams,mail">Scan now</button><button class="sm ghost" id="msOut">Disconnect</button></div>`:
+ si&&si.state==="waiting"?`<p style="margin:0">On any device, open <a href="${esc(safeUrl(si.verification_uri)||"https://microsoft.com/devicelogin")}" target="_blank" rel="noopener">${esc(si.verification_uri||"microsoft.com/devicelogin")}</a> and enter this code, then sign in with your OptimiDoc account:</p><div><span class="code">${esc(si.user_code)}</span></div><p class="small mute" style="margin:0">This page updates by itself when you're done.</p>`:
+ `${si&&si.state==="failed"?`<p class="err" style="margin:0">${esc(si.error)}</p>`:""}<p style="margin:0">Sign in once with your work account. Desk Memory asks for read-only access to your mail and chats (Mail.Read, Chat.Read).</p>
+  <details><summary class="small">Advanced: use your own Azure app registration</summary>
+   <div class="two" style="margin-top:8px"><div><label for="msClient">Application (client) ID</label><input id="msClient" value="${esc(S.settings.microsoft.client_id)}" placeholder="Default: Microsoft Graph Command Line Tools"></div>
+   <div><label for="msTenant">Tenant</label><input id="msTenant" value="${esc(S.settings.microsoft.tenant)}" placeholder="organizations, or your tenant ID / domain"></div></div>
+   <p class="small mute">If your IT team blocks the default app, ask them to register one with "Allow public client flows" turned on and delegated permissions Mail.Read, Chat.Read, User.Read, offline_access.</p></details>
+  <div class="row"><button class="pri" id="msIn">Sign in to Microsoft</button></div>`}`;
+ const zActive=document.activeElement&&$("#zohoPanel").contains(document.activeElement);
+ if(!zActive)$("#zohoPanel").innerHTML=`<div class="row" style="justify-content:space-between"><h3>Zoho Desk</h3>${z.connected?`<span class="badge ok">Connected</span>`:`<span class="badge mute">Not connected</span>`}</div>
+ ${z.connected?`<p style="margin:0">Organisation <b>${esc((z.org||{}).name||"")}</b>. Reads tickets and, if turned on, new internal comments on them.</p><div class="row">${srcLine("zoho")}</div>
+  <div class="row"><button class="sm pri" data-scan="zoho">Scan now</button><button class="sm ghost" id="zOut">Disconnect</button></div>`:
+ `<ol class="steps small"><li>Open the Zoho API Console for your data centre (EU: <a href="https://api-console.zoho.eu" target="_blank" rel="noopener">api-console.zoho.eu</a>) and choose <b>Add Client → Self Client</b>.</li>
+  <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the boxes below and press Save.</li>
+  <li>In the Self Client, open <b>Generate Code</b>, enter the scope <code>Desk.tickets.READ,Desk.basic.READ</code>, pick 10 minutes, and copy the code.</li>
+  <li>Paste the code below and press Connect.</li></ol>
+  <div class="two"><div><label for="zDc">Data centre</label><select id="zDc">${[["eu","Europe (zoho.eu)"],["com","US (zoho.com)"],["in","India"],["com.au","Australia"],["jp","Japan"],["ca","Canada"]].map(([v,l])=>`<option value="${v}" ${S.settings.zoho.dc===v?"selected":""}>${l}</option>`).join("")}</select></div>
+  <div><label for="zOrg">Organisation ID (optional)</label><input id="zOrg" value="${esc(S.settings.zoho.org_id)}" placeholder="First organisation if blank"></div></div>
+  <div class="two"><div><label for="zId">Client ID</label><input id="zId" value="${esc(S.settings.zoho.client_id)}"></div>
+  <div><label for="zSecret">Client secret</label><input id="zSecret" type="password" autocomplete="off" placeholder="${S.settings.zoho.has_client_secret?"Saved. Leave blank to keep it":""}"></div></div>
+  <div class="row"><button class="sm" id="zSave">Save</button></div>
+  <div><label for="zCode">Generated code</label><input id="zCode" autocomplete="off" placeholder="1000.xxxxxxxx"></div>
+  <div class="row"><button class="pri" id="zIn">Connect Zoho Desk</button><span class="small" id="zMsg"></span></div>`}`}
+$("#v-connections").addEventListener("click",async e=>{const t=e.target;
+ try{
+ if(t.dataset.scan){const r=await api("scan",{sources:t.dataset.scan.split(",")});if(!r.started)toast(r.message);S.scan.running=true;watchScan(true)}
+ if(t.id==="msIn"){t.disabled=true;if($("#msClient"))await api("settings",{settings:{microsoft:{client_id:$("#msClient").value.trim(),tenant:$("#msTenant").value.trim()||"organizations"}}});
+  S.microsoft=await api("microsoft/start",{});renderConnections();pollMs()}
+ if(t.id==="msOut"){S.microsoft=await api("microsoft/disconnect",{});renderConnections()}
+ if(t.id==="zSave"||t.id==="zIn"){const r=await api("settings",{settings:{zoho:{dc:$("#zDc").value,org_id:$("#zOrg").value.trim(),client_id:$("#zId").value.trim(),client_secret:$("#zSecret").value.trim()}}});S.settings=r.settings;
+  if(t.id==="zSave"){toast("Saved.");$("#zSecret").value="";$("#zSecret").placeholder="Saved. Leave blank to keep it";return}
+  const code=$("#zCode").value.trim();if(!code){$("#zMsg").textContent="Paste the generated code first.";return}
+  t.disabled=true;$("#zMsg").textContent="Connecting…";S.zoho=await api("zoho/connect",{code});document.activeElement.blur();renderConnections();toast("Zoho Desk connected. Scanning tickets…");await api("scan",{sources:["zoho"]});watchScan(true)}
+ if(t.id==="zOut"){S.zoho=await api("zoho/disconnect",{});renderConnections()}
+ }catch(err){t.disabled=false;if(t.id==="zIn"&&$("#zMsg"))$("#zMsg").textContent=err.message;else toast(err.message)}});
+async function pollMs(){for(let i=0;i<200;i++){await new Promise(r=>setTimeout(r,3000));let st;try{st=await api("status")}catch(e){continue}S.microsoft=st.microsoft;
+ const si=st.microsoft.signing_in;if(st.microsoft.connected){if(document.activeElement)document.activeElement.blur();renderConnections();render();toast("Microsoft 365 connected.");return}
+ renderConnections();if(!si||si.state==="failed")return}}
+
+/* ---------- settings ---------- */
+const PLACE={anthropic:{key:"sk-ant-…",url:"https://api.anthropic.com",model:"claude-sonnet-5-5"},openai:{key:"sk-…",url:"https://api.openai.com/v1",model:""},ollama:{key:"",url:"http://192.168.1.50:11434",model:"qwen2.5:14b-instruct"},openai_compatible:{key:"Optional",url:"http://192.168.1.50:1234/v1",model:""},none:{key:"",url:"",model:""}};
+function aiFormState(){const p=$("#aiProvider").value,ph=PLACE[p]||PLACE.none;
+ $("#keyWrap").style.display=["anthropic","openai","openai_compatible"].includes(p)?"":"none";
+ $("#urlWrap").style.display=p==="none"?"none":"";$("#ctxWrap").style.display=p==="ollama"?"":"none";
+ $("#aiModel").disabled=p==="none";$("#aiModel").placeholder=ph.model?"e.g. "+ph.model:"Press Load models, or type a name";
+ $("#aiUrl").placeholder=ph.url;const has=S.settings.ai.has_api_key&&S.settings.ai.provider===p;$("#aiKey").placeholder=has?"Saved. Leave blank to keep it":ph.key}
+function fillForms(){const s=S.settings;
+ $("#aiProvider").innerHTML=Object.entries(S.providers).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+ $("#aiProvider").value=s.ai.provider;$("#aiModel").value=s.ai.model;$("#aiUrl").value=s.ai.base_url;$("#aiTemp").value=s.ai.temperature;$("#aiCtx").value=s.ai.context;aiFormState();
+ $("#myName").value=s.my_name;$("#scanIv").value=s.scan_interval;$("#staleDays").value=s.stale_days;$("#firstDays").value=s.first_scan_days;$("#notify").checked=!!s.notify;
+ $("#useTeams").checked=s.microsoft.teams!==false;$("#useMail").checked=s.microsoft.mail!==false;$("#useComments").checked=!!s.zoho.read_comments}
+const aiFromForm=()=>({provider:$("#aiProvider").value,model:$("#aiModel").value.trim(),api_key:$("#aiKey").value.trim(),base_url:$("#aiUrl").value.trim(),temperature:parseFloat($("#aiTemp").value)||0.2,context:parseInt($("#aiCtx").value)||16384});
+$("#aiProvider").onchange=()=>{$("#aiUrl").value="";$("#aiKey").value="";$("#aiModels").innerHTML="";aiFormState()};
+$("#aiForm").onsubmit=async e=>{e.preventDefault();const m=$("#aiMsg");m.className="small";m.textContent="Saving…";
+ try{const r=await api("settings",{settings:{ai:aiFromForm()}});S.settings=r.settings;$("#aiKey").value="";aiFormState();m.textContent="Saved.";render()}catch(err){m.className="small err";m.textContent=err.message}};
+$("#aiModelsBtn").onclick=async()=>{const m=$("#aiMsg");m.className="small";m.textContent="Loading models…";
+ try{const r=await api("ai/models",{ai:aiFromForm()});$("#aiModels").innerHTML=r.models.map(x=>`<option value="${esc(x)}">`).join("");m.textContent=r.models.length?r.models.length+" models found. Click the Model box to choose one.":"No models found."}catch(err){m.className="small err";m.textContent=err.message}};
+$("#aiTestBtn").onclick=async()=>{const m=$("#aiMsg");m.className="small";m.textContent="Testing…";
+ try{const r=await api("ai/test",{ai:aiFromForm()});m.className="small ok";m.textContent="Working. Replied in "+r.seconds+"s. Remember to Save."}catch(err){m.className="small err";m.textContent=err.message}};
+$("#genForm").onsubmit=async e=>{e.preventDefault();const m=$("#genMsg");
+ try{const r=await api("settings",{settings:{my_name:$("#myName").value.trim(),scan_interval:Math.max(0,parseInt($("#scanIv").value)||0),stale_days:Math.max(1,parseInt($("#staleDays").value)||14),first_scan_days:Math.max(1,parseInt($("#firstDays").value)||14),notify:$("#notify").checked,microsoft:{teams:$("#useTeams").checked,mail:$("#useMail").checked},zoho:{read_comments:$("#useComments").checked}}});
+  S.settings=r.settings;m.className="small ok";m.textContent="Saved.";render()}catch(err){m.className="small err";m.textContent=err.message}};
+
+function route(){const h=(location.hash||"#needs").slice(1),ok=["needs","notes","opps","who","connections","settings"].includes(h)?h:"needs";
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+ok));
+ document.querySelectorAll("#tabs a").forEach(a=>{if(a.getAttribute("href")==="#"+ok)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")})}
+window.addEventListener("hashchange",route);
+render();
+api("visit",{}).then(r=>{S.prevVisit=r.previous}).catch(()=>{}).finally(load);
+setInterval(()=>{if(!S.scan.running&&document.visibilityState==="visible"&&!$("#ov").classList.contains("on"))api("state").then(s=>{S.notes=s.notes;S.tickets=s.tickets;S.scan=s.scan;S.microsoft=s.microsoft;S.zoho=s.zoho;render();renderConnections();watchScan()}).catch(()=>{})},60000);
+}
+</script>
+</body>
+</html>
